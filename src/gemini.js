@@ -2,8 +2,8 @@ import { SIZES, TYPES, CHALLENGE_RATINGS, MONSTER_FIELDS } from './models/index.
 
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
 
-// Gemini thinking level (e.g. "low", "high"); set to "off" to omit thinkingConfig.
-const THINKING_LEVEL = (process.env.GEMINI_THINKING_LEVEL || 'low').trim().toLowerCase();
+// Gemini thinking level (e.g. "minimum", "high"); set to "off" to omit thinkingConfig.
+const THINKING_LEVEL = (process.env.GEMINI_THINKING_LEVEL || 'minimum').trim().toLowerCase();
 
 const ENDPOINT = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
