@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monster Maker</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+
+<!-- ============================ Log-in pop-up ============================ -->
+<dialog id="login-dialog" aria-labelledby="login-title">
+  <form id="login-form" novalidate>
+    <h2 id="login-title">Who goes there?</h2>
+    <p class="hint">Your display name is stamped on every monster and encounter you create.</p>
+    <div class="field">
+      <label for="display-name">Display name</label>
+      <input id="display-name" name="displayName" type="text" autocomplete="nickname"
+             required minlength="2" maxlength="24" pattern="[A-Za-z0-9_\-]{2,24}"
+             title="2-24 characters: letters, numbers, - or _"
+             data-required-msg="Enter a display name to continue.">
+      <p class="field-error" aria-live="polite"></p>
+    </div>
+    <button type="submit" class="btn primary">Enter the Dungeon</button>
+  </form>
+</dialog>
+
+<header class="site-header">
+  <h1>Monster Maker</h1>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" id="tab-monsters" aria-controls="view-monsters" aria-selected="true">Monsters</button>
+    <button role="tab" id="tab-encounters" aria-controls="view-encounters" aria-selected="false">Encounters</button>
+  </nav>
+  <div class="user-chip">
+    <span>Playing as <strong id="current-user">-</strong></span>
+    <button type="button" id="switch-user" class="btn small ghost">Switch</button>
+  </div>
+</header>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<!-- ============================== Monsters ============================== -->
+<main id="view-monsters" role="tabpanel" aria-labelledby="tab-monsters" class="layout">
+
+  <!-- Static data-entry section -->
+  <section class="panel editor" aria-labelledby="monster-form-title">
+    <h2 id="monster-form-title">Create Monster</h2>
+
+    <div class="ai-box">
+      <div class="field">
+        <label for="ai-prompt">Describe it and let Gemini fill the blanks <span class="optional">(optional)</span></label>
+        <textarea id="ai-prompt" rows="2" maxlength="1000"
+                  placeholder="A swamp hag that trades in forgotten names, CR 5"></textarea>
+        <p class="field-error" aria-live="polite"></p>
+      </div>
+      <div class="ai-actions">
+        <button type="button" id="generate-btn" class="btn accent">Generate with AI</button>
+        <span id="ai-status" class="hint" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <form id="monster-form" novalidate>
+      <input type="hidden" name="uid">
+
+      <div class="row two">
+        <div class="field wide">
+          <label for="f-Name">Name</label>
+          <input id="f-Name" name="Name" type="text" required maxlength="80" data-label="Name">
+          <p class="field-error" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label for="f-Alignment">Alignment</label>
+          <input id="f-Alignment" name="Alignment" type="text" list="alignments" required maxlength="40" data-label="Alignment">
+          <datalist id="alignments">
+            <option>Lawful Good</option><option>Neutral Good</option><option>Chaotic Good</option>
+            <option>Lawful Neutral</option><option>Neutral</option><option>Chaotic Neutral</option>
+            <option>Lawful Evil</option><option>Neutral Evil</option><option>Chaotic Evil</option>
+            <option>Unaligned</option><option>Any alignment</option>
+          </datalist>
+          <p class="field-error" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <div class="row three">
+        <div class="field">
+          <label for="f-Size">Size</label>
+          <select id="f-Size" name="Size" required data-label="Size" data-required-msg="Choose a size.">
+            <option value="">Select...</option>
+          </select>
+          <p class="field-error" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label for="f-Type">Type</label>
+          <select id="f-Type" name="Type" required data-label="Type" data-required-msg="Choose a type.">
+            <option value="">Select...</option>
+          </select>
+          <p class="field-error" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label for="f-Challenge_Rating">Challenge rating</label>
+          <select id="f-Challenge_Rating" name="Challenge_Rating" required data-label="Challenge rating" data-required-msg="Choose a challenge rating.">
+            <option value="">Select...</option>
+          </select>
+          <p class="field-error" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <fieldset class="stats">
+        <legend>Ability scores</legend>
+        <div class="stat-grid">
+          <!-- six identical number fields -->
+          <div class="field"><label for="f-STR">STR</label><input id="f-STR" name="STR" type="number" inputmode="numeric" min="1" max="30" step="1" required data-label="STR"><p class="field-error" aria-live="polite"></p></div>
+          <div class="field"><label for="f-DEX">DEX</label><input id="f-DEX" name="DEX" type="number" inputmode="numeric" min="1" max="30" step="1" required data-label="DEX"><p class="field-error" aria-live="polite"></p></div>
+          <div class="field"><label for="f-CON">CON</label><input id="f-CON" name="CON" type="number" inputmode="numeric" min="1" max="30" step="1" required data-label="CON"><p class="field-error" aria-live="polite"></p></div>
+          <div class="field"><label for="f-INT">INT</label><input id="f-INT" name="INT" type="number" inputmode="numeric" min="1" max="30" step="1" required data-label="INT"><p class="field-error" aria-live="polite"></p></div>
+          <div class="field"><label for="f-WIS">WIS</label><input id="f-WIS" name="WIS" type="number" inputmode="numeric" min="1" max="30" step="1" required data-label="WIS"><p class="field-error" aria-live="polite"></p></div>
+          <div class="field"><label for="f-CHA">CHA</label><input id="f-CHA" name="CHA" type="number" inputmode="numeric" min="1" max="30" step="1" required data-label="CHA"><p class="field-error" aria-live="polite"></p></div>
+        </div>
+      </fieldset>
+
+      <div class="row four">
+        <div class="field"><label for="f-Health_Points">Hit points</label><input id="f-Health_Points" name="Health_Points" type="number" inputmode="numeric" min="1" max="9999" step="1" required data-label="Hit points"><p class="field-error" aria-live="polite"></p></div>
+        <div class="field"><label for="f-Armor_Class">Armor class</label><input id="f-Armor_Class" name="Armor_Class" type="number" inputmode="numeric" min="1" max="30" step="1" required data-label="Armor class"><p class="field-error" aria-live="polite"></p></div>
+        <div class="field"><label for="f-Speed">Speed (ft)</label><input id="f-Speed" name="Speed" type="number" inputmode="numeric" min="0" max="999" step="1" value="30" data-label="Speed"><p class="field-error" aria-live="polite"></p></div>
+        <div class="field"><label for="f-Saving_Throws">Saving throw bonus</label><input id="f-Saving_Throws" name="Saving_Throws" type="number" inputmode="numeric" min="-5" max="20" step="1" value="0" data-label="Saving throw bonus"><p class="field-error" aria-live="polite"></p></div>
+      </div>
+
+      <div class="row two">
+        <div class="field">
+          <label for="f-Senses">Senses</label>
+          <input id="f-Senses" name="Senses" type="text" maxlength="500" placeholder="Darkvision 60 ft., passive Perception 12" data-label="Senses">
+          <p class="field-error" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label for="f-Languages">Languages</label>
+          <input id="f-Languages" name="Languages" type="text" maxlength="500" placeholder="Common, Draconic" data-label="Languages">
+          <p class="field-error" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="f-Abilities_Innate">Abilities &amp; innate effects</label>
+        <textarea id="f-Abilities_Innate" name="Abilities_Innate" rows="3" maxlength="4000" data-label="Abilities"></textarea>
+        <p class="field-error" aria-live="polite"></p>
+      </div>
+
+      <div class="field">
+        <label for="f-Actions">Actions <span class="optional">(one per line)</span></label>
+        <textarea id="f-Actions" name="Actions" rows="4" data-label="Actions"></textarea>
+        <p class="field-error" aria-live="polite"></p>
+      </div>
+
+      <div class="field">
+        <label for="f-Description">Description / lore blurb</label>
+        <textarea id="f-Description" name="Description" rows="3" maxlength="4000" data-label="Description"></textarea>
+        <p class="field-error" aria-live="polite"></p>
+      </div>
+
+      <p id="monster-form-error" class="form-error" role="alert" hidden></p>
+      <div class="form-actions">
+        <button type="submit" class="btn primary" id="monster-submit">Save monster</button>
+        <button type="button" class="btn ghost" id="monster-cancel" hidden>Cancel edit</button>
+        <button type="button" class="btn ghost" id="monster-reset">Clear form</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Dynamic browse section -->
+  <section class="panel browser" aria-labelledby="monster-list-title">
+    <div class="browser-head">
+      <h2 id="monster-list-title">Your Monsters <span id="monster-count" class="count"></span></h2>
+    </div>
+
+    <form id="monster-filters" class="filters" role="search" novalidate>
+      <div class="field"><label for="flt-q">Search name</label><input id="flt-q" name="q" type="search" maxlength="80"></div>
+      <div class="field"><label for="flt-type">Type</label><select id="flt-type" name="type"><option value="">Any</option></select></div>
+      <div class="field"><label for="flt-size">Size</label><select id="flt-size" name="size"><option value="">Any</option></select></div>
+      <div class="field"><label for="flt-min">Min CR</label><input id="flt-min" name="minCr" type="number" min="0" max="30" step="0.125"></div>
+      <div class="field"><label for="flt-max">Max CR</label><input id="flt-max" name="maxCr" type="number" min="0" max="30" step="0.125"><p class="field-error" aria-live="polite"></p></div>
+      <div class="field">
+        <label for="flt-sort">Sort</label>
+        <select id="flt-sort" name="sort">
+          <option value="newest">Newest</option>
+          <option value="oldest">Oldest</option>
+          <option value="name">Name A-Z</option>
+          <option value="cr-asc">CR low-high</option>
+          <option value="cr-desc">CR high-low</option>
+        </select>
+      </div>
+    </form>
+
+    <p id="monster-empty" class="empty" hidden>No monsters yet. Fill in the form or let Gemini conjure one.</p>
+    <p id="monster-loading" class="empty" hidden>Rummaging through the bestiary...</p>
+    <ul id="monster-list" class="card-list"></ul>
+  </section>
+</main>
+
+<!-- ============================= Encounters ============================= -->
+<main id="view-encounters" role="tabpanel" aria-labelledby="tab-encounters" class="layout" hidden>
+
+  <section class="panel editor" aria-labelledby="encounter-form-title">
+    <h2 id="encounter-form-title">Create Encounter</h2>
+    <form id="encounter-form" novalidate>
+      <input type="hidden" name="uid">
+      <div class="field">
+        <label for="enc-name">Encounter name</label>
+        <input id="enc-name" name="Encounter_Name" type="text" required maxlength="80" data-label="Encounter name">
+        <p class="field-error" aria-live="polite"></p>
+      </div>
+
+      <fieldset class="picker">
+        <legend>Monsters in this encounter</legend>
+        <!-- visually hidden input lets the Constraint Validation API enforce "at least one monster" -->
+        <input id="enc-count-check" class="sr-only" type="text" tabindex="-1" aria-hidden="true" required
+               data-required-msg="Add at least one monster to the encounter.">
+        <p class="field-error" id="enc-picker-error" aria-live="polite"></p>
+        <ul id="picker-list" class="picker-list"></ul>
+        <p id="picker-empty" class="empty" hidden>Create some monsters first, then add them here.</p>
+      </fieldset>
+
+      <div class="cr-total">Total challenge rating <strong id="enc-total">0</strong></div>
+
+      <p id="encounter-form-error" class="form-error" role="alert" hidden></p>
+      <div class="form-actions">
+        <button type="submit" class="btn primary" id="encounter-submit">Save encounter</button>
+        <button type="button" class="btn ghost" id="encounter-cancel" hidden>Cancel edit</button>
+        <button type="button" class="btn ghost" id="encounter-reset">Clear form</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel browser" aria-labelledby="encounter-list-title">
+    <div class="browser-head">
+      <h2 id="encounter-list-title">Your Encounters <span id="encounter-count" class="count"></span></h2>
+    </div>
+    <form id="encounter-filters" class="filters" role="search" novalidate>
+      <div class="field"><label for="eflt-q">Search name</label><input id="eflt-q" name="q" type="search" maxlength="80"></div>
+      <div class="field">
+        <label for="eflt-sort">Sort</label>
+        <select id="eflt-sort" name="sort">
+          <option value="newest">Newest</option>
+          <option value="name">Name A-Z</option>
+          <option value="cr-asc">CR low-high</option>
+          <option value="cr-desc">CR high-low</option>
+        </select>
+      </div>
+    </form>
+    <p id="encounter-empty" class="empty" hidden>No encounters yet.</p>
+    <ul id="encounter-list" class="card-list"></ul>
+  </section>
+</main>
+
+<!-- ============================== Templates ============================== -->
+<template id="monster-template">
+  <li class="card monster-card">
+    <img class="portrait" alt="" width="200" height="200" loading="lazy">
+    <div class="card-body">
+      <header>
+        <h3 data-field="Name"></h3>
+        <span class="cr-badge" title="Challenge rating">CR <span data-field="Challenge_Rating"></span></span>
+      </header>
+      <p class="subtitle"><span data-field="Size"></span> <span data-field="Type"></span>, <span data-field="Alignment"></span></p>
+      <p class="vitals">
+        <span>AC <b data-field="Armor_Class"></b></span>
+        <span>HP <b data-field="Health_Points"></b></span>
+        <span>Speed <b data-field="Speed"></b> ft.</span>
+        <span>Saves <b data-field="Saving_Throws"></b></span>
+      </p>
+      <dl class="abilities">
+        <div><dt>STR</dt><dd data-field="STR"></dd></div>
+        <div><dt>DEX</dt><dd data-field="DEX"></dd></div>
+        <div><dt>CON</dt><dd data-field="CON"></dd></div>
+        <div><dt>INT</dt><dd data-field="INT"></dd></div>
+        <div><dt>WIS</dt><dd data-field="WIS"></dd></div>
+        <div><dt>CHA</dt><dd data-field="CHA"></dd></div>
+      </dl>
+      <details>
+        <summary>Full stat block</summary>
+        <div class="details-body">
+          <p data-row="Senses"><b>Senses</b> <span data-field="Senses"></span></p>
+          <p data-row="Languages"><b>Languages</b> <span data-field="Languages"></span></p>
+          <div data-row="Abilities_Innate"><h4>Abilities &amp; innate effects</h4><p class="pre" data-field="Abilities_Innate"></p></div>
+          <div data-row="Actions"><h4>Actions</h4><ul data-field="Actions"></ul></div>
+          <div data-row="Description"><h4>Description</h4><p class="pre" data-field="Description"></p></div>
+        </div>
+      </details>
+      <footer>
+        <small class="meta">by <span data-field="Author"></span></small>
+        <div class="card-actions">
+          <button type="button" class="btn small" data-action="add-to-encounter">Add to encounter</button>
+          <button type="button" class="btn small" data-action="edit">Edit</button>
+          <button type="button" class="btn small danger" data-action="delete">Delete</button>
+        </div>
+      </footer>
+    </div>
+  </li>
+</template>
+
+<template id="encounter-template">
+  <li class="card encounter-card">
+    <div class="card-body">
+      <header>
+        <h3 data-field="Encounter_Name"></h3>
+        <span class="cr-badge" title="Combined challenge rating">Total CR <span data-field="Challenge_Rating_Total"></span></span>
+      </header>
+      <ul class="encounter-monsters" data-field="Monsters"></ul>
+      <footer>
+        <small class="meta">by <span data-field="Author"></span></small>
+        <div class="card-actions">
+          <button type="button" class="btn small" data-action="edit">Edit</button>
+          <button type="button" class="btn small danger" data-action="delete">Delete</button>
+        </div>
+      </footer>
+    </div>
+  </li>
+</template>
+
+<template id="picker-template">
+  <li class="picker-row">
+    <img class="thumb" alt="" width="40" height="40" loading="lazy">
+    <span class="picker-name"><span data-field="Name"></span> <small class="meta">CR <span data-field="Challenge_Rating"></span></small></span>
+    <label class="count-label"><span class="sr-only">Number of this monster</span>
+      <input type="number" class="picker-count" min="0" max="99" step="1" value="0" inputmode="numeric">
+    </label>
+  </li>
+</template>
+
+</body>
+</html>
