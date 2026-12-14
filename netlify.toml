@@ -2,6 +2,12 @@
   publish = "public"
   functions = "netlify/functions"
 
+# GEMINI_THINKING_LEVEL is a plain setting (e.g. "low"/"high"), not a secret.
+# Its value is an ordinary word that appears in code and dependencies, which
+# trips secrets scanning, so exclude it from the scan.
+[build.environment]
+  SECRETS_SCAN_OMIT_KEYS = "GEMINI_THINKING_LEVEL"
+
 [functions]
   node_bundler = "esbuild"
 
