@@ -1,9 +1,7 @@
 import { SIZES, TYPES, CHALLENGE_RATINGS, MONSTER_FIELDS } from './models/index.js';
 
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
-// Gemini 3.x uses thinkingLevel (not thinkingBudget). "low" keeps replies fast enough for
-// Netlify's 10 s function limit. Set GEMINI_THINKING_LEVEL=off to send no thinking config.
-const THINKING_LEVEL = process.env.GEMINI_THINKING_LEVEL ?? 'low';
+
 const ENDPOINT = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
 const abilityProp = { type: 'INTEGER', description: 'Ability score, 1-30' };
